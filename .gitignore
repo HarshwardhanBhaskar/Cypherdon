@@ -58,7 +58,7 @@ Thumbs.db
 # ---- Testing / Caching ----
 coverage/
 .cache/
-pytest_cache/
+.pytest_cache/
 
 # ---- Database Dumps ----
 *.sql
