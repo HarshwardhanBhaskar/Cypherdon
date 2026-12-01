@@ -9,9 +9,30 @@ on:
 jobs:
   spring-backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: cypherdon
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
     defaults:
       run:
         working-directory: spring-backend
+    env:
+      DATABASE_URL: jdbc:postgresql://localhost:5432/cypherdon
+      DATABASE_USERNAME: postgres
+      DATABASE_PASSWORD: postgres
+      JWT_SECRET: ci-test-jwt-secret-key-must-be-at-least-32-chars
+      SMTP_USERNAME: ci@example.com
+      SMTP_PASSWORD: ci-password
     steps:
       - uses: actions/checkout@v4
 
@@ -42,4 +63,4 @@ jobs:
           pip install -r requirements.txt pytest
 
       - name: Run Pytest suite (offline-safe)
-        run: pytest -v -k "not test_agent_react_loop_execution"
+        run: pytest tests/ -v -k "not test_agent_react_loop_execution"
