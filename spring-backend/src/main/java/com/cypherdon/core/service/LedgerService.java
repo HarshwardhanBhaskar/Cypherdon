@@ -27,11 +27,11 @@ public class LedgerService {
     }
 
     @Transactional
-    public synchronized void addCredits(UUID tenantId, BigDecimal amount, String description) {
+    public void addCredits(UUID tenantId, BigDecimal amount, String description) {
         if (amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Amount to add must be positive");
         }
-        Tenant tenant = tenantRepository.findById(tenantId)
+        Tenant tenant = tenantRepository.findByIdForUpdate(tenantId)
                 .orElseThrow(() -> new IllegalArgumentException("Tenant not found"));
 
         LedgerEntry entry = new LedgerEntry();
@@ -42,12 +42,14 @@ public class LedgerService {
     }
 
     @Transactional
-    public synchronized boolean deductCredits(UUID tenantId, BigDecimal amount, String description) {
+    public boolean deductCredits(UUID tenantId, BigDecimal amount, String description) {
         if (amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Amount to deduct must be positive");
         }
 
-        Tenant tenant = tenantRepository.findById(tenantId)
+        // Acquire row-level write lock inside the transaction so concurrent
+        // deductions serialize until COMMIT (avoids @Transactional + synchronized gap).
+        Tenant tenant = tenantRepository.findByIdForUpdate(tenantId)
                 .orElseThrow(() -> new IllegalArgumentException("Tenant not found"));
 
         BigDecimal balance = ledgerEntryRepository.getBalanceByTenantId(tenantId);
